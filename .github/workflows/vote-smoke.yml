@@ -1,0 +1,60 @@
+name: Vote image smoke test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  vote-image-smoke-test:
+    name: vote image smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Print checkout SHA and Docker version
+        run: |
+          echo "Checkout SHA: $(git rev-parse HEAD)"
+          docker version
+
+      - name: Build vote image
+        run: docker build -f ./vote/Dockerfile -t vote-smoke:ci ./vote
+
+      - name: Run vote container
+        run: docker run -d --name vote-smoke -p 8080:80 vote-smoke:ci
+
+      - name: Wait for HTTP 200 on GET /
+        run: |
+          set -eu
+          deadline_seconds=30
+          for attempt in $(seq 1 "$deadline_seconds"); do
+            code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 2 http://127.0.0.1:8080/ || true)"
+            echo "attempt ${attempt}/${deadline_seconds}: HTTP ${code}"
+            if [ "$code" = "200" ]; then
+              echo "GET / returned HTTP 200"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "GET / did not return HTTP 200 within ${deadline_seconds} seconds"
+          exit 1
+
+      - name: Show container logs on failure
+        if: failure()
+        run: |
+          if docker container inspect vote-smoke >/dev/null 2>&1; then
+            docker logs vote-smoke
+          else
+            echo "Container vote-smoke was not created. The failure is in an earlier step."
+          fi
+
+      - name: Remove container
+        if: always()
+        run: |
+          if docker container inspect vote-smoke >/dev/null 2>&1; then
+            docker rm -f vote-smoke
+          else
+            echo "Container vote-smoke was not created, nothing to remove."
+          fi
