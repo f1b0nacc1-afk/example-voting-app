@@ -28,7 +28,7 @@ The check does not show that a vote is written to Redis, or that result, worker,
 
 A red check exits non-zero. A request to a host port that was not published finishes without HTTP 200. `docker logs vote-smoke` still shows gunicorn listening on container port 80, and `docker rm -f vote-smoke` removes the container. That failing request is a local rehearsal only. The workflow keeps host port 8080 and a 30 second wait.
 
-Runner: `ubuntu-24.04`. Checkout action: `actions/checkout@v4`. The final commit SHA of `assessment-ci` and the Docker version from the runner log will be added after the first green run.
+Runner: `ubuntu-24.04`. Docker Engine on that runner: `28.0.4` (`linux/amd64`), from the green run of `f017c9f71127b37b2058d33c3650c94f917c5cbc`: https://github.com/f1b0nacc1-afk/example-voting-app/actions/runs/48665698760. That run checked out `8f07b385f10871ae34541cde71a0e888f0b1d47b`. Checkout action: `actions/checkout@v4` (`11d5960a326750d5838078e36cf38b85af677262`). The final commit on `assessment-ci` is the child of `f017c9f71127b37b2058d33c3650c94f917c5cbc` that records these versions.
 
 A simple distributed application running across multiple Docker containers.
 
